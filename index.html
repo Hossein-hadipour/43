@@ -1,0 +1,1712 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>ارزیابی حرفه‌ای عملکرد کارشناسان حسابداری آموزش و پرورش</title>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Vazirmatn', sans-serif;
+            font-size: 12px;
+        }
+        body {
+            background: linear-gradient(45deg, #2E8B57, #3CB371, #90EE90, #228B22);
+            background-size: 400%;
+            color: #fff;
+            animation: gradient 15s ease infinite;
+            transition: color 0.5s;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        body.light-theme {
+            color: #333;
+            background: linear-gradient(45deg, #98FB98, #ADFF2F, #F0FFF0, #E0FFE0);
+        }
+        header {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            text-align: center;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+        }
+        header h1 {
+            font-size: 16px;
+            margin: 5px 0;
+            color: #fff;
+        }
+        .hamburger {
+            display: none;
+            font-size: 20px;
+            cursor: pointer;
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            color: #fff;
+        }
+        .nav-menu {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .nav-menu.hidden {
+            display: none;
+        }
+        .container {
+            margin-top: 80px;
+            padding: 20px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .login-container, .dashboard {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        input, select, textarea, button {
+            font-family: 'Vazirmatn', sans-serif;
+            font-size: 12px;
+            padding: 8px;
+            margin: 5px;
+            border-radius: 5px;
+            border: none;
+        }
+        button {
+            background: #2E8B57;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #006400;
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        #dashboard-menu button {
+            position: relative;
+            padding: 10px 15px;
+            background: #2E8B57;
+            color: #fff;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            transform: perspective(500px) translateZ(0);
+        }
+        #dashboard-menu button:hover {
+            transform: perspective(500px) translateZ(10px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+            background: #006400;
+            color: #fff;
+        }
+        #dashboard-menu button:active {
+            transform: perspective(500px) translateZ(5px);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background: #2E8B57;
+            color: #fff;
+        }
+        .light-theme th {
+            background: #006400;
+            color: #fff;
+        }
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            width: 100%;
+            height: 100%;
+        }
+        .cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2000;
+            transition: transform 0.2s;
+        }
+        .checkbox-container {
+            display: inline-block;
+            position: relative;
+            padding-right: 30px;
+            cursor: pointer;
+        }
+        .checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .checkmark {
+            position: absolute;
+            top: 0;
+            right: 0;
+            height: 20px;
+            width: 20px;
+            background-color: #eee;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .checkbox-container input:checked ~ .checkmark {
+            background-color: #2E8B57;
+        }
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+        .checkbox-container input:checked ~ .checkmark:after {
+            display: block;
+        }
+        .checkbox-container .checkmark:after {
+            right: 7px;
+            top: 3px;
+            width: 5px;
+            height: 10px;
+            border: solid #fff;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+        canvas.chart {
+            max-width: 100%;
+            margin: 10px 0;
+        }
+        footer {
+            text-align: center;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            position: relative;
+            bottom: 0;
+            width: 100%;
+            margin-top: 20px;
+        }
+        @media print {
+            header, .nav-menu, .cursor, #canvas-bg, footer {
+                display: none;
+            }
+            .container {
+                margin-top: 0;
+            }
+            body {
+                background: none;
+                color: #333;
+            }
+            .dashboard, .section {
+                background: #fff;
+            }
+            button {
+                background: #2E8B57;
+                color: #fff;
+            }
+            th {
+                background: #2E8B57;
+                color: #fff;
+            }
+            .light-theme th {
+                background: #006400;
+                color: #fff;
+            }
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            header h1 {
+                font-size: 14px;
+            }
+            table {
+                font-size: 10px;
+            }
+            .hamburger {
+                display: block;
+            }
+            .nav-menu {
+                display: none;
+                flex-direction: column;
+            }
+            .nav-menu.active {
+                display: flex;
+            }
+        }
+        .widget {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas-bg"></canvas>
+    <div class="cursor" id="cursor"></div>
+    <header>
+        <h1>بسم الله الرحمن الرحیم</h1>
+        <h2>ارزیابی حرفه‌ای عملکرد کارشناسان حسابداری آموزش و پرورش 🟢</h2>
+        <h3>خوش آمدید 😊</h3>
+        <div class="hamburger" onclick="toggleMenu()">☰</div>
+        <div class="nav-menu" id="nav-menu">
+            <select id="theme-selector">
+                <option value="green">سبز مالی 🟢</option>
+            </select>
+            <button onclick="toggleTheme()">تغییر تم 🌙</button>
+            <label class="checkbox-container">برف ❄️
+                <input type="checkbox" id="snow-toggle" checked>
+                <span class="checkmark"></span>
+            </label>
+            <label class="checkbox-container">باران 🌧️
+                <input type="checkbox" id="rain-toggle">
+                <span class="checkmark"></span>
+            </label>
+        </div>
+    </header>
+    <div class="container">
+        <div id="login-container" class="login-container">
+            <h3>ورود 🔐</h3>
+            <input type="text" id="username" placeholder="نام کاربری" value="1">
+            <input type="password" id="password" placeholder="رمز عبور" value="1">
+            <button onclick="login()">ورود 🚪</button>
+        </div>
+        <div id="dashboard" class="dashboard hidden">
+            <div class="widget">
+                <h3>آمار 📊</h3>
+                <p>تعداد کارشناسان حسابداری: <span id="total-people">0</span> 👥</p>
+                <p>میانگین معدل: <span id="avg-grade">0</span> 📈</p>
+                <p>تعداد فایل‌ها: <span id="total-files">0</span> 📁</p>
+            </div>
+            <div class="nav-menu" id="dashboard-menu">
+                <button onclick="showSection('change-password')">تغییر رمز 🔑</button>
+                <button onclick="showSection('people')">تعریف کارشناسان حسابداری 👥</button>
+                <button onclick="showSection('criteria')">تعریف معیارها 📋</button>
+                <button onclick="showSection('report-card')">کارنامه 📝</button>
+                <button onclick="showSection('notes')">یادداشت‌ها 📒</button>
+                <button onclick="showSection('files')">فایل‌های حسابداری 📁</button>
+                <button onclick="showSection('summary')">خلاصه گزارش 📊</button>
+                <button onclick="exportToExcel()">خروجی اکسل 📑</button>
+                <button onclick="printDashboard()">پرینت داشبورد 🖨️</button>
+            </div>
+
+            <div id="change-password" class="section hidden">
+                <h3>تغییر رمز 🔑</h3>
+                <input type="password" id="new-password" placeholder="رمز جدید">
+                <button onclick="changePassword()">ذخیره 🔄</button>
+            </div>
+
+            <div id="people" class="section hidden">
+                <h3>تعریف کارشناسان حسابداری 👥</h3>
+                <input type="text" id="person-name" placeholder="نام">
+                <input type="text" id="person-role" placeholder="نقش (مثل کارشناس حسابداری)">
+                <input type="text" id="person-id" placeholder="کد پرسنلی">
+                <select id="person-task">
+                    <option value="مدیریت بودجه">مدیریت بودجه</option>
+                    <option value="حسابرسی">حسابرسی</option>
+                    <option value="گزارش‌نویسی مالی">گزارش‌نویسی مالی</option>
+                    <option value="نظارت بر تراکنش‌ها">نظارت بر تراکنش‌ها</option>
+                </select>
+                <input type="text" id="person-details" placeholder="مشخصات دیگر">
+                <button onclick="addPerson()">ثبت ➕</button>
+                <select id="person-filter" onchange="filterPeople()">
+                    <option value="all">همه</option>
+                    <option value="active">فعال</option>
+                    <option value="inactive">غیرفعال</option>
+                </select>
+                <table id="people-table">
+                    <thead>
+                        <tr>
+                            <th>نام</th>
+                            <th>نقش</th>
+                            <th>کد پرسنلی</th>
+                            <th>نوع وظیفه حسابداری</th>
+                            <th>مشخصات</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="criteria" class="section hidden">
+                <h3>تعریف معیارها 📋</h3>
+                <input type="text" id="criteria-axis" placeholder="محور ارزیابی">
+                <input type="text" id="criteria-indicators" placeholder="شاخص‌ها (با کاما جدا کنید)">
+                <button onclick="addCriteria()">ثبت ➕</button>
+                <table id="criteria-table">
+                    <thead>
+                        <tr>
+                            <th>محور ارزیابی</th>
+                            <th>شاخص‌ها</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="report-card" class="section hidden">
+                <h3>کارنامه 📝</h3>
+                <select id="report-person" onchange="loadReportCard()"></select>
+                <table id="report-table">
+                    <thead>
+                        <tr>
+                            <th>محور ارزیابی</th>
+                            <th>شاخص‌ها</th>
+                            <th>امتیاز</th>
+                            <th>نظر ارزیاب</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button onclick="saveReportCard()">ذخیره 💾</button>
+                <p>جمع کل امتیاز: <span id="total-score">0</span> 🌟</p>
+                <p>معدل: <span id="avg-score">0</span> 📈</p>
+                <p>مقایسه با میانگین کل: <span id="avg-compare">0</span> ⚖️</p>
+            </div>
+
+            <div id="notes" class="section hidden">
+                <h3>یادداشت‌ها 📒</h3>
+                <select id="note-person" onchange="loadNotes()"></select>
+                <textarea id="note-text" placeholder="یادداشت جدید"></textarea>
+                <button onclick="addNote()">ثبت ➕</button>
+                <table id="notes-table">
+                    <thead>
+                        <tr>
+                            <th>یادداشت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="files" class="section hidden">
+                <h3>فایل‌های حسابداری 📁</h3>
+                <select id="file-person" onchange="loadFiles()"></select>
+                <input type="file" id="file-input" multiple>
+                <input type="text" id="file-description" placeholder="توضیحات فایل">
+                <select id="file-category">
+                    <option value="مدارک مالی">مدارک مالی</option>
+                    <option value="گزارش مالی">گزارش مالی</option>
+                    <option value="سند حسابداری">سند حسابداری</option>
+                </select>
+                <button onclick="uploadFile()">بارگذاری 📤</button>
+                <button onclick="printFiles()">پرینت فایل‌ها 🖨️</button>
+                <button onclick="downloadZip()">دانلود زیپ 📦</button>
+                <table id="files-table">
+                    <thead>
+                        <tr>
+                            <th>نام فایل</th>
+                            <th>توضیحات</th>
+                            <th>دسته‌بندی</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="summary" class="section hidden">
+                <h3>خلاصه گزارش 📊</h3>
+                <select id="summary-person" onchange="loadSummary()"></select>
+                <div id="summary-details"></div>
+                <canvas id="bar-chart" class="chart"></canvas>
+                <canvas id="line-chart" class="chart"></canvas>
+                <table id="summary-table">
+                    <thead>
+                        <tr>
+                            <th>نام</th>
+                            <th>نقش</th>
+                            <th>کد پرسنلی</th>
+                            <th>نوع وظیفه حسابداری</th>
+                            <th>معدل</th>
+                            <th>نمره ارزشیابی</th>
+                            <th>تعداد یادداشت</th>
+                            <th>تعداد فایل</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button onclick="printSummary()">پرینت گزارش 🖨️</button>
+            </div>
+        </div>
+        <footer>سازنده: حسین هادی پور 🔨</footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script>
+        // Polyfills for older browsers
+        if (!window.Promise) {
+            window.Promise = function(executor) {
+                let resolve, reject;
+                const promise = {
+                    then: (onFulfilled) => {
+                        resolve = onFulfilled;
+                        return promise;
+                    },
+                    catch: (onRejected) => {
+                        reject = onRejected;
+                        return promise;
+                    }
+                };
+                executor(value => resolve && resolve(value), reason => reject && reject(reason));
+                return promise;
+            };
+        }
+        if (!Array.prototype.flatMap) {
+            Array.prototype.flatMap = function(callback) {
+                return Array.prototype.concat.apply([], this.map(callback));
+            };
+        }
+
+        // Initialize Data
+        let credentials = { username: '1', password: '1' };
+        let people = [];
+        let notes = [];
+        let reportCards = [];
+        let criteria = [
+            { axis: 'مدیریت بودجه', indicators: ['تخصیص بودجه', 'نظارت بر هزینه‌ها', 'برنامه‌ریزی مالی'] },
+            { axis: 'تهیه گزارش‌های مالی', indicators: ['گزارش ترازنامه', 'گزارش سود و زیان', 'گزارش نقدینگی'] },
+            { axis: 'حسابرسی', indicators: ['بررسی اسناد مالی', 'تطبیق حساب‌ها', 'شناسایی مغایرت‌ها'] },
+            { axis: 'کنترل هزینه‌ها', indicators: ['کاهش هزینه‌های غیرضروری', 'مدیریت پرداخت‌ها', 'نظارت بر قراردادها'] },
+            { axis: 'نظارت بر تراکنش‌ها', indicators: ['بررسی تراکنش‌های بانکی', 'ثبت تراکنش‌ها', 'پیگیری پرداخت‌ها'] },
+            { axis: 'رعایت قوانین مالی', indicators: ['انطباق با بخشنامه‌ها', 'رعایت استانداردهای حسابداری', 'شفافیت مالی'] },
+            { axis: 'مدیریت اسناد مالی', indicators: ['بایگانی اسناد', 'دسته‌بندی اسناد', 'دسترسی سریع به اسناد'] },
+            { axis: 'مشاوره مالی', indicators: ['ارائه مشاوره به مدیران', 'تحلیل مالی', 'پیشنهاد بهبود'] },
+            { axis: 'آموزش پرسنل', indicators: ['آموزش نرم‌افزارهای مالی', 'کارگاه‌های آموزشی', 'ارتقای دانش مالی'] },
+            { axis: 'مدیریت زمان', indicators: ['رعایت ضرب‌الاجل‌ها', 'اولویت‌بندی وظایف', 'کارایی بالا'] }
+        ];
+        try {
+            const storedCredentials = localStorage.getItem('credentials_accounting');
+            if (storedCredentials) credentials = JSON.parse(storedCredentials);
+            const storedPeople = localStorage.getItem('people_accounting');
+            if (storedPeople) people = JSON.parse(storedPeople);
+            const storedNotes = localStorage.getItem('notes_accounting');
+            if (storedNotes) notes = JSON.parse(storedNotes);
+            const storedReportCards = localStorage.getItem('reportCards_accounting');
+            if (storedReportCards) reportCards = JSON.parse(storedReportCards);
+            const storedCriteria = localStorage.getItem('criteria_accounting');
+            if (storedCriteria) criteria = JSON.parse(storedCriteria);
+        } catch (e) {
+            console.error('Error parsing localStorage data:', e);
+            localStorage.clear();
+            localStorage.setItem('credentials_accounting', JSON.stringify(credentials));
+            localStorage.setItem('criteria_accounting', JSON.stringify(criteria));
+            Swal.fire({
+                title: 'خطا',
+                text: 'خطا در بارگذاری داده‌ها. داده‌ها بازنشانی شدند.',
+                icon: 'error',
+                confirmButtonText: 'باشه'
+            });
+        }
+
+        // Initialize IndexedDB
+        let db;
+        function initializeIndexedDB() {
+            if (!window.indexedDB) {
+                console.warn('IndexedDB not supported in this browser');
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'مرورگر شما از IndexedDB پشتیبانی نمی‌کند. برخی ویژگی‌ها ممکن است کار نکنند.',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return Promise.resolve();
+            }
+            return new Promise((resolve, reject) => {
+                const request = window.indexedDB.open('AccountingEvaluationDB', 1);
+                request.onupgradeneeded = (event) => {
+                    db = event.target.result;
+                    if (!db.objectStoreNames.contains('files')) {
+                        db.createObjectStore('files', { keyPath: 'id', autoIncrement: true });
+                    }
+                };
+                request.onsuccess = (event) => {
+                    db = event.target.result;
+                    resolve();
+                };
+                request.onerror = (event) => {
+                    console.error('IndexedDB error:', event.target.errorCode);
+                    Swal.fire({
+                        title: 'خطا',
+                        text: 'خطا در راه‌اندازی پایگاه داده. لطفاً دوباره تلاش کنید.',
+                        icon: 'error',
+                        confirmButtonText: 'باشه'
+                    });
+                    reject(event.target.errorCode);
+                };
+            });
+        }
+
+        // Canvas Animation (Snow/Rain)
+        let canvas, ctx, particles = [];
+        let isSnow = true;
+        function initCanvas() {
+            canvas = document.getElementById('canvas-bg');
+            ctx = canvas.getContext('2d');
+            if (!ctx) {
+                console.warn('Canvas not supported');
+                return;
+            }
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    speed: Math.random() * 2 + 1,
+                    size: Math.random() * 5 + 2
+                });
+            }
+            animateCanvas();
+        }
+        function animateCanvas() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.y += p.speed;
+                if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath();
+                if (isSnow) {
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fff';
+                } else {
+                    ctx.rect(p.x, p.y, p.size / 2, p.size * 2);
+                    ctx.fillStyle = '#2E8B57';
+                }
+                ctx.fill();
+            });
+            requestAnimationFrame(animateCanvas);
+        }
+        document.getElementById('snow-toggle').addEventListener('change', (e) => {
+            isSnow = e.target.checked;
+            if (isSnow) document.getElementById('rain-toggle').checked = false;
+        });
+        document.getElementById('rain-toggle').addEventListener('change', (e) => {
+            isSnow = !e.target.checked;
+            if (!isSnow) document.getElementById('snow-toggle').checked = false;
+        });
+
+        // Mouse Cursor
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX - 10 + 'px';
+            cursor.style.top = e.clientY - 10 + 'px';
+            cursor.style.transform = `scale(${e.buttons === 1 ? 1.5 : 1})`;
+        });
+
+        // Hamburger Menu
+        function toggleMenu() {
+            const navMenu = document.getElementById('nav-menu');
+            const dashMenu = document.getElementById('dashboard-menu');
+            navMenu.classList.toggle('active');
+            dashMenu.classList.toggle('active');
+        }
+
+        // Theme Management
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+        }
+
+        // Login
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            if (username === credentials.username && password === credentials.password) {
+                document.getElementById('login-container').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                updateStats();
+                updateAllPersonDropdowns();
+                loadReportCard();
+                loadNotes();
+                loadFiles();
+                loadSummary();
+            } else {
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'نام کاربری یا رمز عبور اشتباه است! 😕',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+            }
+        }
+
+        // Change Password
+        function changePassword() {
+            const newPassword = document.getElementById('new-password').value;
+            if (newPassword) {
+                credentials.password = newPassword;
+                localStorage.setItem('credentials_accounting', JSON.stringify(credentials));
+                Swal.fire({
+                    title: 'موفقیت',
+                    text: 'رمز با موفقیت تغییر کرد! 🔑',
+                    icon: 'success',
+                    confirmButtonText: 'باشه'
+                });
+            } else {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً رمز جدید را وارد کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+            }
+        }
+
+        // Update All Person Dropdowns
+        function updateAllPersonDropdowns() {
+            const dropdowns = ['report-person', 'note-person', 'file-person', 'summary-person'];
+            dropdowns.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) {
+                    const currentValue = select.value;
+                    select.innerHTML = id === 'summary-person' ? '<option value="all">همه</option>' : '<option value="">انتخاب کارشناس حسابداری</option>';
+                    people.filter(p => p.active).forEach(p => {
+                        const option = document.createElement('option');
+                        option.value = p.name;
+                        option.text = p.name;
+                        select.appendChild(option);
+                    });
+                    if (people.some(p => p.name === currentValue && p.active)) {
+                        select.value = currentValue;
+                    }
+                }
+            });
+        }
+
+        // Show Section
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => section.classList.add('hidden'));
+            document.getElementById(sectionId).classList.remove('hidden');
+            if (sectionId === 'people') filterPeople();
+            if (sectionId === 'criteria') loadCriteria();
+            if (sectionId === 'report-card') {
+                updateAllPersonDropdowns();
+                loadReportCard();
+            }
+            if (sectionId === 'notes') {
+                updateAllPersonDropdowns();
+                loadNotes();
+            }
+            if (sectionId === 'files') {
+                updateAllPersonDropdowns();
+                loadFiles();
+            }
+            if (sectionId === 'summary') {
+                updateAllPersonDropdowns();
+                loadSummary();
+            }
+            toggleMenu();
+        }
+
+        // People Management
+        function addPerson() {
+            const name = document.getElementById('person-name').value;
+            const role = document.getElementById('person-role').value;
+            const id = document.getElementById('person-id').value;
+            const task = document.getElementById('person-task').value;
+            const details = document.getElementById('person-details').value;
+            if (!name || !role || !id || !task) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً تمام فیلدهای الزامی را پر کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            if (people.some(p => p.name === name && p.active)) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'این نام قبلاً ثبت شده است! 🚫',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            people.push({ name, role, id, task, details, active: true });
+            localStorage.setItem('people_accounting', JSON.stringify(people));
+            filterPeople();
+            updateStats();
+            updateAllPersonDropdowns();
+            Swal.fire({
+                title: 'موفقیت',
+                text: 'کارشناس حسابداری با موفقیت ثبت شد! ✅',
+                icon: 'success',
+                confirmButtonText: 'باشه'
+            });
+        }
+        function filterPeople() {
+            const filter = document.getElementById('person-filter').value;
+            const tbody = document.querySelector('#people-table tbody');
+            tbody.innerHTML = '';
+            people.forEach((person, index) => {
+                if (filter === 'all' || (filter === 'active' && person.active) || (filter === 'inactive' && !person.active)) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${person.name}</td>
+                        <td>${person.role}</td>
+                        <td>${person.id}</td>
+                        <td>${person.task}</td>
+                        <td>${person.details}</td>
+                        <td>${person.active ? 'فعال ✅' : 'غیرفعال 🚫'}</td>
+                        <td>
+                            <button onclick="editPerson(${index})">ویرایش ✏️</button>
+                            <button onclick="deletePerson(${index})">حذف 🗑️</button>
+                            <button onclick="togglePersonStatus(${index})">${person.active ? 'غیرفعال 🚫' : 'فعال ✅'}</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                }
+            });
+        }
+        function editPerson(index) {
+            const person = people[index];
+            document.getElementById('person-name').value = person.name;
+            document.getElementById('person-role').value = person.role;
+            document.getElementById('person-id').value = person.id;
+            document.getElementById('person-task').value = person.task;
+            document.getElementById('person-details').value = person.details;
+            deletePerson(index);
+        }
+        function deletePerson(index) {
+            people.splice(index, 1);
+            localStorage.setItem('people_accounting', JSON.stringify(people));
+            filterPeople();
+            updateStats();
+            updateAllPersonDropdowns();
+        }
+        function togglePersonStatus(index) {
+            people[index].active = !people[index].active;
+            localStorage.setItem('people_accounting', JSON.stringify(people));
+            filterPeople();
+            updateStats();
+            updateAllPersonDropdowns();
+        }
+
+        // Criteria Management
+        function addCriteria() {
+            const axis = document.getElementById('criteria-axis').value;
+            const indicators = document.getElementById('criteria-indicators').value.split(',').map(i => i.trim());
+            if (!axis || indicators.length === 0 || indicators[0] === '') {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً محور و حداقل یک شاخص وارد کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            criteria.push({ axis, indicators });
+            localStorage.setItem('criteria_accounting', JSON.stringify(criteria));
+            loadCriteria();
+            loadReportCard();
+            document.getElementById('criteria-axis').value = '';
+            document.getElementById('criteria-indicators').value = '';
+            Swal.fire({
+                title: 'موفقیت',
+                text: 'معیار با موفقیت ثبت شد! ✅',
+                icon: 'success',
+                confirmButtonText: 'باشه'
+            });
+        }
+        function editCriteria(index) {
+            const crit = criteria[index];
+            document.getElementById('criteria-axis').value = crit.axis;
+            document.getElementById('criteria-indicators').value = crit.indicators.join(', ');
+            criteria.splice(index, 1);
+            localStorage.setItem('criteria_accounting', JSON.stringify(criteria));
+            loadCriteria();
+            loadReportCard();
+        }
+        function deleteCriteria(index) {
+            criteria.splice(index, 1);
+            localStorage.setItem('criteria_accounting', JSON.stringify(criteria));
+            loadCriteria();
+            loadReportCard();
+        }
+        function loadCriteria() {
+            const tbody = document.querySelector('#criteria-table tbody');
+            tbody.innerHTML = '';
+            criteria.forEach((c, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${c.axis}</td>
+                    <td>${c.indicators.join(', ')}</td>
+                    <td>
+                        <button onclick="editCriteria(${index})">ویرایش ✏️</button>
+                        <button onclick="deleteCriteria(${index})">حذف 🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Report Card Management
+        function loadReportCard() {
+            updateAllPersonDropdowns();
+            const select = document.getElementById('report-person');
+            const person = select.value;
+            const tbody = document.querySelector('#report-table tbody');
+            tbody.innerHTML = '';
+            if (!person) return;
+            const report = reportCards.find(r => r.person === person) || { scores: {}, comments: {} };
+            criteria.forEach(c => {
+                c.indicators.forEach(ind => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${c.axis}</td>
+                        <td>${ind}</td>
+                        <td>
+                            <input type="radio" name="${c.axis}-${ind}" value="2" ${report.scores[`${c.axis}-${ind}`] === 2 ? 'checked' : ''}> 2
+                            <input type="radio" name="${c.axis}-${ind}" value="4" ${report.scores[`${c.axis}-${ind}`] === 4 ? 'checked' : ''}> 4
+                            <input type="radio" name="${c.axis}-${ind}" value="6" ${report.scores[`${c.axis}-${ind}`] === 6 ? 'checked' : ''}> 6
+                            <input type="radio" name="${c.axis}-${ind}" value="8" ${report.scores[`${c.axis}-${ind}`] === 8 ? 'checked' : ''}> 8
+                            <input type="radio" name="${c.axis}-${ind}" value="10" ${report.scores[`${c.axis}-${ind}`] === 10 ? 'checked' : ''}> 10
+                        </td>
+                        <td><textarea>${report.comments[`${c.axis}-${ind}`] || ''}</textarea></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            });
+            updateReportStats(person);
+        }
+        function saveReportCard() {
+            const person = document.getElementById('report-person').value;
+            if (!person) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً یک کارشناس حسابداری انتخاب کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const scores = {};
+            const comments = {};
+            criteria.forEach(c => {
+                c.indicators.forEach(ind => {
+                    const score = document.querySelector(`input[name="${c.axis}-${ind}"]:checked`);
+                    scores[`${c.axis}-${ind}`] = score ? parseInt(score.value) : 0;
+                    const textarea = Array.from(document.querySelectorAll(`#report-table textarea`)).find(ta => ta.closest('tr').querySelector(`input[name="${c.axis}-${ind}"]`));
+                    comments[`${c.axis}-${ind}`] = textarea ? textarea.value : '';
+                });
+            });
+            const reportIndex = reportCards.findIndex(r => r.person === person);
+            if (reportIndex >= 0) {
+                reportCards[reportIndex] = { person, scores, comments };
+            } else {
+                reportCards.push({ person, scores, comments });
+            }
+            localStorage.setItem('reportCards_accounting', JSON.stringify(reportCards));
+            updateReportStats(person);
+            updateStats();
+            loadSummary();
+            Swal.fire({
+                title: 'موفقیت',
+                text: 'کارنامه ذخیره شد! 💾',
+                icon: 'success',
+                confirmButtonText: 'باشه'
+            });
+        }
+        function updateReportStats(person) {
+            const report = reportCards.find(r => r.person === person) || { scores: {} };
+            let total = 0, count = 0;
+            for (const key in report.scores) {
+                total += report.scores[key];
+                if (report.scores[key] > 0) count++;
+            }
+            const avg = count ? (total / count).toFixed(2) : 0;
+            const overallAvg = calculateOverallAverage();
+            document.getElementById('total-score').textContent = total;
+            document.getElementById('avg-score').textContent = avg;
+            document.getElementById('avg-compare').textContent = (avg - overallAvg).toFixed(2);
+        }
+        function calculateOverallAverage() {
+            let total = 0, count = 0;
+            reportCards.forEach(r => {
+                for (const key in r.scores) {
+                    total += r.scores[key];
+                    if (r.scores[key] > 0) count++;
+                }
+            });
+            return count ? (total / count).toFixed(2) : 0;
+        }
+
+        // Notes Management
+        function loadNotes() {
+            updateAllPersonDropdowns();
+            const select = document.getElementById('note-person');
+            const person = select.value;
+            const tbody = document.querySelector('#notes-table tbody');
+            tbody.innerHTML = '';
+            if (!person) return;
+            notes.filter(n => n.person === person).forEach((note, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${note.text}</td>
+                    <td>
+                        <button onclick="editNote(${index})">ویرایش ✏️</button>
+                        <button onclick="deleteNote(${index})">حذف 🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        function addNote() {
+            const person = document.getElementById('note-person').value;
+            const text = document.getElementById('note-text').value;
+            if (!person || !text) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً کارشناس حسابداری و متن یادداشت را وارد کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            notes.push({ person, text });
+            localStorage.setItem('notes_accounting', JSON.stringify(notes));
+            loadNotes();
+            updateStats();
+            loadSummary();
+            document.getElementById('note-text').value = '';
+            Swal.fire({
+                title: 'موفقیت',
+                text: 'یادداشت ثبت شد! ✅',
+                icon: 'success',
+                confirmButtonText: 'باشه'
+            });
+        }
+        function editNote(index) {
+            document.getElementById('note-text').value = notes[index].text;
+            document.getElementById('note-person').value = notes[index].person;
+            deleteNote(index);
+        }
+        function deleteNote(index) {
+            notes.splice(index, 1);
+            localStorage.setItem('notes_accounting', JSON.stringify(notes));
+            loadNotes();
+            updateStats();
+            loadSummary();
+        }
+
+        // File Management
+        function uploadFile() {
+            if (!db) {
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'پایگاه داده آماده نیست! لطفاً دوباره تلاش کنید.',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const person = document.getElementById('file-person').value;
+            const files = document.getElementById('file-input').files;
+            const description = document.getElementById('file-description').value;
+            const category = document.getElementById('file-category').value;
+            if (!person || !files.length) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً کارشناس حسابداری و فایل را انتخاب کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const promises = Array.from(files).map(file => {
+                return new Promise(resolve => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const transaction = db.transaction(['files'], 'readwrite');
+                        const store = transaction.objectStore('files');
+                        store.add({ person, name: file.name, data: e.target.result, description, category }).onsuccess = () => resolve();
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+            Promise.all(promises).then(() => {
+                loadFiles();
+                updateStats();
+                loadSummary();
+                Swal.fire({
+                    title: 'موفقیت',
+                    text: 'فایل‌ها بارگذاری شدند! 📤',
+                    icon: 'success',
+                    confirmButtonText: 'باشه'
+                });
+            }).catch(err => {
+                console.error('Error uploading files:', err);
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'خطا در بارگذاری فایل‌ها! لطفاً دوباره تلاش کنید.',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+            });
+        }
+        function loadFiles() {
+            updateAllPersonDropdowns();
+            const select = document.getElementById('file-person');
+            const person = select.value;
+            const tbody = document.querySelector('#files-table tbody');
+            tbody.innerHTML = '';
+            if (!person || !db) return;
+            const transaction = db.transaction(['files'], 'readonly');
+            const store = transaction.objectStore('files');
+            store.openCursor().onsuccess = (event) => {
+                const cursor = event.target.result;
+                if (cursor) {
+                    if (cursor.value.person === person) {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${cursor.value.name}</td>
+                            <td>${cursor.value.description}</td>
+                            <td>${cursor.value.category}</td>
+                            <td>
+                                <button onclick="downloadFile(${cursor.value.id})">دانلود 📥</button>
+                                <button onclick="editFile(${cursor.value.id})">ویرایش ✏️</button>
+                                <button onclick="deleteFile(${cursor.value.id})">حذف 🗑️</button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    }
+                    cursor.continue();
+                }
+            };
+        }
+        function downloadFile(id) {
+            if (!db) return;
+            const transaction = db.transaction(['files'], 'readonly');
+            const store = transaction.objectStore('files');
+            store.get(id).onsuccess = (event) => {
+                const file = event.target.result;
+                if (file) {
+                    const link = document.createElement('a');
+                    link.href = file.data;
+                    link.download = file.name;
+                    link.click();
+                }
+            };
+        }
+        function editFile(id) {
+            if (!db) return;
+            const transaction = db.transaction(['files'], 'readwrite');
+            const store = transaction.objectStore('files');
+            store.get(id).onsuccess = (event) => {
+                const file = event.target.result;
+                if (file) {
+                    document.getElementById('file-person').value = file.person;
+                    document.getElementById('file-description').value = file.description;
+                    document.getElementById('file-category').value = file.category;
+                    deleteFile(id);
+                }
+            };
+        }
+        function deleteFile(id) {
+            if (!db) return;
+            const transaction = db.transaction(['files'], 'readwrite');
+            const store = transaction.objectStore('files');
+            store.delete(id).onsuccess = () => {
+                loadFiles();
+                updateStats();
+                loadSummary();
+            };
+        }
+        function downloadZip() {
+            if (!db) {
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'پایگاه داده آماده نیست! لطفاً دوباره تلاش کنید.',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const person = document.getElementById('file-person').value;
+            if (!person) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً یک کارشناس حسابداری انتخاب کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const zip = new JSZip();
+            const transaction = db.transaction(['files'], 'readonly');
+            const store = transaction.objectStore('files');
+            store.openCursor().onsuccess = (event) => {
+                const cursor = event.target.result;
+                if (cursor) {
+                    if (cursor.value.person === person) {
+                        const base64 = cursor.value.data.split(',')[1];
+                        zip.file(cursor.value.name, base64, { base64: true });
+                    }
+                    cursor.continue();
+                } else {
+                    zip.generateAsync({ type: 'blob' }).then(content => {
+                        const link = document.createElement('a');
+                        link.href = URL.createObjectURL(content);
+                        link.download = `${person}_files.zip`;
+                        link.click();
+                    });
+                }
+            };
+        }
+        function printFiles() {
+            if (!db) {
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'پایگاه داده آماده نیست! لطفاً دوباره تلاش کنید.',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const person = document.getElementById('file-person').value;
+            if (!person) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً یک کارشناس حسابداری انتخاب کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            let content = '<html dir="rtl"><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet"><style>body{font-family:Vazirmatn,sans-serif;font-size:12px;background:#fff;color:#333;}img{max-width:100%;margin:10px;}button{background:#2E8B57;color:#fff;padding:8px;border-radius:5px;border:none;}</style></head><body>';
+            content += `<h3>فایل‌های ${person} 📁</h3>`;
+            const transaction = db.transaction(['files'], 'readonly');
+            const store = transaction.objectStore('files');
+            store.openCursor().onsuccess = (event) => {
+                const cursor = event.target.result;
+                if (cursor) {
+                    if (cursor.value.person === person) {
+                        content += `<div><h4>${cursor.value.name}</h4><p>توضیحات: ${cursor.value.description}</p><p>دسته‌بندی: ${cursor.value.category}</p>`;
+                        if (cursor.value.data.includes('image')) {
+                            content += `<img src="${cursor.value.data}" alt="${cursor.value.name}" />`;
+                        } else {
+                            content += `<p>فایل: ${cursor.value.name}</p>`;
+                        }
+                        content += '</div>';
+                    }
+                    cursor.continue();
+                } else {
+                    content += '</body></html>';
+                    const win = window.open('', '_blank');
+                    if (win) {
+                        win.document.write(content);
+                        win.document.close();
+                        setTimeout(() => win.print(), 1000);
+                    } else {
+                        Swal.fire({
+                            title: 'خطا',
+                            text: 'نمی‌توان پنجره چاپ را باز کرد! لطفاً تنظیمات مرورگر را بررسی کنید.',
+                            icon: 'error',
+                            confirmButtonText: 'باشه'
+                        });
+                    }
+                }
+            };
+        }
+
+        // Summary Management
+        let barChart, lineChart;
+        function loadSummary() {
+            updateAllPersonDropdowns();
+            const select = document.getElementById('summary-person');
+            const person = select.value;
+            const details = document.getElementById('summary-details');
+            const tbody = document.querySelector('#summary-table tbody');
+            const barCanvas = document.getElementById('bar-chart');
+            const lineCanvas = document.getElementById('line-chart');
+            tbody.innerHTML = '';
+            details.innerHTML = '';
+            if (barChart) barChart.destroy();
+            if (lineChart) lineChart.destroy();
+
+            if (!person) {
+                details.innerHTML = '<p>لطفاً یک کارشناس حسابداری یا "همه" را انتخاب کنید.</p>';
+                return;
+            }
+
+            if (person === 'all') {
+                const barData = [];
+                const promises = people.filter(p => p.active).map(p => {
+                    return new Promise(resolve => {
+                        const report = reportCards.find(r => r.person === p.name) || { scores: {} };
+                        let total = 0, count = 0;
+                        for (const key in report.scores) {
+                            total += report.scores[key];
+                            if (report.scores[key] > 0) count++;
+                        }
+                        const avg = count ? (total / count).toFixed(2) : 0;
+                        const noteCount = notes.filter(n => n.person === p.name).length;
+                        let fileCount = 0;
+                        if (!db) {
+                            tbody.innerHTML += `
+                                <tr>
+                                    <td>${p.name}</td>
+                                    <td>${p.role}</td>
+                                    <td>${p.id}</td>
+                                    <td>${p.task}</td>
+                                    <td>${avg}</td>
+                                    <td>${total}</td>
+                                    <td>${noteCount}</td>
+                                    <td>0</td>
+                                </tr>
+                            `;
+                            barData.push({ name: p.name, avg });
+                            resolve();
+                            return;
+                        }
+                        const transaction = db.transaction(['files'], 'readonly');
+                        const store = transaction.objectStore('files');
+                        store.openCursor().onsuccess = (event) => {
+                            const cursor = event.target.result;
+                            if (cursor) {
+                                if (cursor.value.person === p.name) fileCount++;
+                                cursor.continue();
+                            } else {
+                                tbody.innerHTML += `
+                                    <tr>
+                                        <td>${p.name}</td>
+                                        <td>${p.role}</td>
+                                        <td>${p.id}</td>
+                                        <td>${p.task}</td>
+                                        <td>${avg}</td>
+                                        <td>${total}</td>
+                                        <td>${noteCount}</td>
+                                        <td>${fileCount}</td>
+                                    </tr>
+                                `;
+                                barData.push({ name: p.name, avg });
+                                resolve();
+                            }
+                        };
+                    });
+                });
+                Promise.all(promises).then(() => {
+                    if (barData.length > 0 && barCanvas && window.Chart) {
+                        barChart = new Chart(barCanvas, {
+                            type: 'bar',
+                            data: {
+                                labels: barData.map(d => d.name),
+                                datasets: [{
+                                    label: 'معدل',
+                                    data: barData.map(d => d.avg),
+                                    backgroundColor: 'rgba(46, 139, 87, 0.5)',
+                                    borderColor: '#2E8B57',
+                                    borderWidth: 1
+                                }]
+                            },
+                            options: { scales: { y: { beginAtZero: true } } }
+                        });
+                    }
+                }).catch(err => {
+                    console.error('Error loading summary for all:', err);
+                });
+            } else {
+                const p = people.find(p => p.name === person && p.active);
+                if (!p) {
+                    details.innerHTML = '<p>کارشناس حسابداری انتخاب شده یافت نشد.</p>';
+                    return;
+                }
+                const report = reportCards.find(r => r.person === person) || { scores: {}, comments: {} };
+                let total = 0, count = 0;
+                for (const key in report.scores) {
+                    total += report.scores[key];
+                    if (report.scores[key] > 0) count++;
+                }
+                const avg = count ? (total / count).toFixed(2) : 0;
+                const noteCount = notes.filter(n => n.person === person).length;
+                let fileCount = 0;
+                let fileContent = '';
+                const lineData = criteria.map(c => {
+                    let axisTotal = 0, axisCount = 0;
+                    c.indicators.forEach(ind => {
+                        const score = report.scores[`${c.axis}-${ind}`] || 0;
+                        axisTotal += score;
+                        if (score > 0) axisCount++;
+                    });
+                    return axisCount ? (axisTotal / axisCount).toFixed(2) : 0;
+                });
+                if (!db) {
+                    details.innerHTML = `
+                        <h4>جزئیات ${person} 📋</h4>
+                        <p>نام: ${p.name}</p>
+                        <p>نقش: ${p.role}</p>
+                        <p>کد پرسنلی: ${p.id}</p>
+                        <p>نوع وظیفه حسابداری: ${p.task}</p>
+                        <p>مشخصات: ${p.details}</p>
+                        <p>معدل: ${avg}</p>
+                        <p>نمره ارزشیابی: ${total}</p>
+                        <p>تعداد یادداشت‌ها: ${noteCount}</p>
+                        <p>تعداد فایل‌ها: 0</p>
+                        <h5>کارنامه 📝</h5>
+                        <table><thead><tr><th>محور</th><th>شاخص</th><th>امتیاز</th><th>نظر</th></tr></thead><tbody>
+                        ${criteria.map(c => c.indicators.map(ind => `
+                            <tr>
+                                <td>${c.axis}</td>
+                                <td>${ind}</td>
+                                <td>${report.scores[`${c.axis}-${ind}`] || 0}</td>
+                                <td>${report.comments[`${c.axis}-${ind}`] || ''}</td>
+                            </tr>
+                        `).join('')).join('')}
+                        </tbody></table>
+                        <h5>یادداشت‌ها 📒</h5>
+                        <p>${notes.filter(n => n.person === person).map(n => n.text).join('<br>') || 'بدون یادداشت'}</p>
+                        <h5>فایل‌ها 📁</h5>
+                        <p>بدون فایل</p>
+                    `;
+                    if (lineData.some(d => d > 0) && lineCanvas && window.Chart) {
+                        lineChart = new Chart(lineCanvas, {
+                            type: 'line',
+                            data: {
+                                labels: criteria.map(c => c.axis),
+                                datasets: [{
+                                    label: 'عملکرد',
+                                    data: lineData,
+                                    fill: false,
+                                    borderColor: '#2E8B57',
+                                    tension: 0.1
+                                }]
+                            },
+                            options: { scales: { y: { beginAtZero: true } } }
+                        });
+                    }
+                    return;
+                }
+                const transaction = db.transaction(['files'], 'readonly');
+                const store = transaction.objectStore('files');
+                store.openCursor().onsuccess = (event) => {
+                    const cursor = event.target.result;
+                    if (cursor) {
+                        if (cursor.value.person === person) {
+                            fileCount++;
+                            fileContent += `<tr><td>${cursor.value.name}</td><td>${cursor.value.description}</td><td>${cursor.value.category}</td></tr>`;
+                        }
+                        cursor.continue();
+                    } else {
+                        details.innerHTML = `
+                            <h4>جزئیات ${person} 📋</h4>
+                            <p>نام: ${p.name}</p>
+                            <p>نقش: ${p.role}</p>
+                            <p>کد پرسنلی: ${p.id}</p>
+                            <p>نوع وظیفه حسابداری: ${p.task}</p>
+                            <p>مشخصات: ${p.details}</p>
+                            <p>معدل: ${avg}</p>
+                            <p>نمره ارزشیابی: ${total}</p>
+                            <p>تعداد یادداشت‌ها: ${noteCount}</p>
+                            <p>تعداد فایل‌ها: ${fileCount}</p>
+                            <h5>کارنامه 📝</h5>
+                            <table><thead><tr><th>محور</th><th>شاخص</th><th>امتیاز</th><th>نظر</th></tr></thead><tbody>
+                            ${criteria.map(c => c.indicators.map(ind => `
+                                <tr>
+                                    <td>${c.axis}</td>
+                                    <td>${ind}</td>
+                                    <td>${report.scores[`${c.axis}-${ind}`] || 0}</td>
+                                    <td>${report.comments[`${c.axis}-${ind}`] || ''}</td>
+                                </tr>
+                            `).join('')).join('')}
+                            </tbody></table>
+                            <h5>یادداشت‌ها 📒</h5>
+                            <p>${notes.filter(n => n.person === person).map(n => n.text).join('<br>') || 'بدون یادداشت'}</p>
+                            <h5>فایل‌ها 📁</h5>
+                            <table><thead><tr><th>نام فایل</th><th>توضیحات</th><th>دسته‌بندی</th></tr></thead><tbody>
+                            ${fileContent || '<tr><td colspan="3">بدون فایل</td></tr>'}
+                            </tbody></table>
+                        `;
+                        if (lineData.some(d => d > 0) && lineCanvas && window.Chart) {
+                            lineChart = new Chart(lineCanvas, {
+                                type: 'line',
+                                data: {
+                                    labels: criteria.map(c => c.axis),
+                                    datasets: [{
+                                        label: 'عملکرد',
+                                        data: lineData,
+                                        fill: false,
+                                        borderColor: '#2E8B57',
+                                        tension: 0.1
+                                    }]
+                                },
+                                options: { scales: { y: { beginAtZero: true } } }
+                            });
+                        }
+                    }
+                };
+            }
+        }
+        function printSummary() {
+            const person = document.getElementById('summary-person').value;
+            if (!person) {
+                Swal.fire({
+                    title: 'هشدار',
+                    text: 'لطفاً یک کارشناس حسابداری یا "همه" را انتخاب کنید! ⚠️',
+                    icon: 'warning',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const content = '<html dir="rtl"><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet"><style>body{font-family:Vazirmatn,sans-serif;font-size:12px;background:#fff;color:#333;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ddd;padding:8px;text-align:center;}th{background:#2E8B57;color:#fff;}.light-theme th{background:#006400;color:#fff;}canvas.chart{max-width:100%;margin:10px 0;}button{background:#2E8B57;color:#fff;padding:8px;border-radius:5px;border:none;}</style></head><body>' +
+                document.getElementById('summary').innerHTML +
+                '</body></html>';
+            const win = window.open('', '_blank');
+            if (win) {
+                win.document.write(content);
+                win.document.close();
+                setTimeout(() => win.print(), 1000);
+            } else {
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'نمی‌توان پنجره چاپ را باز کرد! لطفاً تنظیمات مرورگر را بررسی کنید.',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+            }
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') {
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'کتابخانه اکسل بارگذاری نشده است! لطفاً اتصال اینترنت را بررسی کنید. ⚠️',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+            const wsData = [['نام', 'نقش', 'کد پرسنلی', 'نوع وظیفه حسابداری', 'مشخصات', 'معدل', 'جمع کل امتیاز', 'تعداد یادداشت', 'تعداد فایل', ...criteria.flatMap(c => c.indicators.map(ind => `${c.axis}-${ind}-امتیاز`)), ...criteria.flatMap(c => c.indicators.map(ind => `${c.axis}-${ind}-نظر`)), 'یادداشت‌ها']];
+            const promises = people.filter(p => p.active).map(p => {
+                return new Promise(resolve => {
+                    const report = reportCards.find(r => r.person === p.name) || { scores: {}, comments: {} };
+                    let total = 0, count = 0;
+                    for (const key in report.scores) {
+                        total += report.scores[key];
+                        if (report.scores[key] > 0) count++;
+                    }
+                    const avg = count ? (total / count).toFixed(2) : 0;
+                    const noteCount = notes.filter(n => n.person === p.name).length;
+                    const notesText = notes.filter(n => n.person === p.name).map(n => n.text).join('; ');
+                    let fileCount = 0;
+                    const row = [p.name, p.role, p.id, p.task, p.details, avg, total, noteCount, 0];
+                    criteria.forEach(c => {
+                        c.indicators.forEach(ind => {
+                            row.push(report.scores[`${c.axis}-${ind}`] || 0);
+                        });
+                    });
+                    criteria.forEach(c => {
+                        c.indicators.forEach(ind => {
+                            row.push(report.comments[`${c.axis}-${ind}`] || '');
+                        });
+                    });
+                    row.push(notesText);
+                    if (!db) {
+                        row[8] = 0;
+                        wsData.push(row);
+                        resolve();
+                        return;
+                    }
+                    const transaction = db.transaction(['files'], 'readonly');
+                    const store = transaction.objectStore('files');
+                    store.openCursor().onsuccess = (event) => {
+                        const cursor = event.target.result;
+                        if (cursor) {
+                            if (cursor.value.person === p.name) fileCount++;
+                            cursor.continue();
+                        } else {
+                            row[8] = fileCount;
+                            wsData.push(row);
+                            resolve();
+                        }
+                    };
+                });
+            });
+            Promise.all(promises).then(() => {
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                XLSX.utils.book_append_sheet(wb, ws, 'Report');
+                XLSX.writeFile(wb, 'AccountingEvaluation.xlsx');
+                Swal.fire({
+                    title: 'موفقیت',
+                    text: 'فایل اکسل با موفقیت تولید شد! 📑',
+                    icon: 'success',
+                    confirmButtonText: 'باشه'
+                });
+            }).catch(err => {
+                console.error('Error generating Excel:', err);
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'خطا در تولید فایل اکسل! لطفاً دوباره تلاش کنید. ⚠️',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+            });
+        }
+
+        // Update Stats
+        function updateStats() {
+            document.getElementById('total-people').textContent = people.filter(p => p.active).length;
+            document.getElementById('avg-grade').textContent = calculateOverallAverage();
+            if (!db) {
+                document.getElementById('total-files').textContent = 0;
+                return;
+            }
+            let fileCount = 0;
+            const transaction = db.transaction(['files'], 'readonly');
+            const store = transaction.objectStore('files');
+            store.openCursor().onsuccess = (event) => {
+                const cursor = event.target.result;
+                if (cursor) {
+                    fileCount++;
+                    cursor.continue();
+                } else {
+                    document.getElementById('total-files').textContent = fileCount;
+                }
+            };
+        }
+
+        // Print Dashboard
+        function printDashboard() {
+            const content = '<html dir="rtl"><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet"><style>body{font-family:Vazirmatn,sans-serif;font-size:12px;background:#fff;color:#333;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ddd;padding:8px;text-align:center;}th{background:#2E8B57;color:#fff;}.light-theme th{background:#006400;color:#fff;}button{background:#2E8B57;color:#fff;padding:8px;border-radius:5px;border:none;}</style></head><body>' +
+                document.querySelector('.dashboard').innerHTML +
+                '</body></html>';
+            const win = window.open('', '_blank');
+            if (win) {
+                win.document.write(content);
+                win.document.close();
+                setTimeout(() => win.print(), 1000);
+            } else {
+                Swal.fire({
+                    title: 'خطا',
+                    text: 'نمی‌توان پنجره چاپ را باز کرد! لطفاً تنظیمات مرورگر را بررسی کنید.',
+                    icon: 'error',
+                    confirmButtonText: 'باشه'
+                });
+            }
+        }
+
+        // Initialize App
+        function initializeApp() {
+            try {
+                initCanvas();
+            } catch (e) {
+                console.error('Canvas initialization failed:', e);
+            }
+            initializeIndexedDB().then(() => {
+                updateStats();
+                if (credentials.username === '1' && credentials.password === '1') {
+                    document.getElementById('login-container').classList.remove('hidden');
+                } else {
+                    document.getElementById('dashboard').classList.remove('hidden');
+                    updateAllPersonDropdowns();
+                    loadReportCard();
+                    loadNotes();
+                    loadFiles();
+                    loadSummary();
+                }
+            }).catch(err => {
+                console.error('Failed to initialize IndexedDB:', err);
+            });
+        }
+
+        // Cross-browser compatibility
+        window.onerror = (msg, url, line) => {
+            console.error(`Error: ${msg} at line ${line}`);
+            Swal.fire({
+                title: 'خطا',
+                text: `خطای غیرمنتظره رخ داد: ${msg}`,
+                icon: 'error',
+                confirmButtonText: 'باشه'
+            });
+        };
+
+        // Window Resize
+        window.addEventListener('resize', () => {
+            if (canvas && ctx) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        });
+
+        // Ensure scripts are loaded
+        window.addEventListener('load', () => {
+            if (!window.Chart) console.warn('Chart.js failed to load');
+            if (!window.JSZip) console.warn('JSZip failed to load');
+            if (!window.XLSX) console.warn('XLSX failed to load');
+            if (!window.Swal) console.warn('SweetAlert2 failed to load');
+            initializeApp();
+        });
+    </script>
+</body>
+</html>
